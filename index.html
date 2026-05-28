@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCQMannia</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00bfff;
+    --green-dim: #0099cc;
+    --green-dark: #001133;
+    --green-glow: #00bfff80;
+    --bg: #000000;
+    --bg2: #050a0f;
+    --surface: #0a1220;
+    --surface2: #0f1e33;
+    --red: #ff3333;
+    --yellow: #ffcc00;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom Cursor */
+  .cursor {
+    position: fixed;
+    width: 20px; height: 20px;
+    border: 2px solid var(--green);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: all 0.1s ease;
+    box-shadow: 0 0 10px var(--green-glow);
+  }
+  .cursor-dot {
+    position: fixed;
+    width: 4px; height: 4px;
+    background: var(--green);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Grid Background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,191,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,191,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Scanlines */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* ===== CANVAS 3D ===== */
+  #bg-canvas {
+    position: fixed; inset: 0;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    display: none;
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+  }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+  /* ===== LOGO / TITLE ===== */
+  .logo-wrap {
+    perspective: 800px;
+    margin-bottom: 10px;
+  }
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    font-weight: 900;
+    color: var(--green);
+    text-shadow:
+      0 0 10px var(--green),
+      0 0 30px var(--green),
+      0 0 60px var(--green-glow),
+      0 0 100px var(--green-glow);
+    letter-spacing: 0.1em;
+    animation: logoFloat 4s ease-in-out infinite, logoPulse 2s ease-in-out infinite;
+    transform-style: preserve-3d;
+    display: inline-block;
+  }
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0) rotateX(0deg); }
+    50% { transform: translateY(-10px) rotateX(5deg); }
+  }
+  @keyframes logoPulse {
+    0%, 100% { text-shadow: 0 0 10px var(--green), 0 0 30px var(--green), 0 0 60px var(--green-glow); }
+    50% { text-shadow: 0 0 20px var(--green), 0 0 50px var(--green), 0 0 100px var(--green-glow), 0 0 150px rgba(0,191,255,0.3); }
+  }
+
+  .tagline {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.4em;
+    color: var(--green-dim);
+    margin-bottom: 50px;
+    opacity: 0.8;
+    text-transform: uppercase;
+  }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    background: transparent;
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'Orbitron', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    padding: 14px 32px;
+    cursor: none;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+  .btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--green);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+  .btn:hover { color: #000; box-shadow: 0 0 20px var(--green-glow), 0 0 40px var(--green-glow); }
+  .btn:hover::before { transform: scaleX(1); }
+  .btn:active { transform: scale(0.97); }
+  .btn.danger { border-color: var(--red); color: var(--red); }
+  .btn.danger::before { background: var(--red); }
+  .btn.danger:hover { color: #fff; box-shadow: 0 0 20px rgba(255,51,51,0.5); }
+  .btn-group { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+
+  /* ===== PANEL ===== */
+  .panel {
+    background: rgba(0,20,0,0.85);
+    border: 1px solid rgba(0,191,255,0.3);
+    padding: 32px;
+    width: 90%;
+    max-width: 780px;
+    position: relative;
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+    box-shadow: 0 0 30px rgba(0,191,255,0.1), inset 0 0 30px rgba(0,191,255,0.02);
+  }
+  .panel::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    box-shadow: 0 0 8px var(--green);
+  }
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 24px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    text-shadow: 0 0 10px var(--green-glow);
+  }
+  .panel-title::before { content: '> '; color: var(--green-dim); }
+
+  /* ===== FORM ELEMENTS ===== */
+  .form-row { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+  .form-group { flex: 1; min-width: 180px; }
+  .form-group label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: var(--green-dim);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .form-group input, .form-group select {
+    width: 100%;
+    background: rgba(0,191,255,0.05);
+    border: 1px solid rgba(0,191,255,0.3);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.95rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: all 0.3s ease;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--green);
+    background: rgba(0,191,255,0.1);
+    box-shadow: 0 0 12px var(--green-glow);
+  }
+  .form-group input::placeholder { color: rgba(0,191,255,0.3); }
+  .form-group select option { background: #0a1a0a; }
+
+  /* ===== QUESTION BUILDER ===== */
+  .q-card {
+    background: rgba(0,191,255,0.03);
+    border: 1px solid rgba(0,191,255,0.2);
+    border-left: 3px solid var(--green);
+    padding: 20px;
+    margin-bottom: 16px;
+    position: relative;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .q-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .q-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    color: var(--green-dim);
+    letter-spacing: 0.2em;
+  }
+  .q-remove {
+    background: none;
+    border: 1px solid rgba(255,51,51,0.4);
+    color: rgba(255,51,51,0.7);
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    cursor: none;
+    font-family: 'Share Tech Mono', monospace;
+    transition: all 0.2s;
+    letter-spacing: 0.1em;
+  }
+  .q-remove:hover { border-color: var(--red); color: var(--red); background: rgba(255,51,51,0.1); }
+  .q-text-input {
+    width: 100%;
+    background: rgba(0,191,255,0.04);
+    border: 1px solid rgba(0,191,255,0.2);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.9rem;
+    padding: 10px;
+    resize: none;
+    outline: none;
+    transition: all 0.3s;
+    margin-bottom: 12px;
+    min-height: 60px;
+  }
+  .q-text-input:focus { border-color: var(--green); box-shadow: 0 0 8px var(--green-glow); }
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .opt-row { display: flex; align-items: center; gap: 8px; }
+  .opt-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--green-dim);
+    min-width: 20px;
+  }
+  .opt-input {
+    flex: 1;
+    background: rgba(0,191,255,0.04);
+    border: 1px solid rgba(0,191,255,0.2);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    padding: 7px 10px;
+    outline: none;
+    transition: all 0.3s;
+  }
+  .opt-input:focus { border-color: var(--green); background: rgba(0,191,255,0.08); }
+  .q-footer { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .correct-select {
+    background: rgba(0,191,255,0.05);
+    border: 1px solid rgba(0,191,255,0.3);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    padding: 6px 10px;
+    outline: none;
+    cursor: none;
+  }
+  .marks-input {
+    width: 70px;
+    background: rgba(0,191,255,0.05);
+    border: 1px solid rgba(0,191,255,0.3);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    padding: 6px 10px;
+    outline: none;
+    text-align: center;
+  }
+  .marks-input:focus, .correct-select:focus { border-color: var(--green); box-shadow: 0 0 8px var(--green-glow); }
+  .q-footer label { font-size: 0.72rem; letter-spacing: 0.15em; color: var(--green-dim); }
+
+  /* ===== SUMMARY BAR ===== */
+  .summary-bar {
+    display: flex;
+    gap: 24px;
+    background: rgba(0,191,255,0.05);
+    border: 1px solid rgba(0,191,255,0.2);
+    padding: 14px 20px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .summary-item { text-align: center; }
+  .summary-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--green);
+    text-shadow: 0 0 10px var(--green-glow);
+    display: block;
+  }
+  .summary-lbl { font-size: 0.68rem; letter-spacing: 0.2em; color: var(--green-dim); }
+
+  /* ===== SCROLLABLE AREA ===== */
+  .scroll-area { max-height: 400px; overflow-y: auto; padding-right: 8px; }
+  .scroll-area::-webkit-scrollbar { width: 4px; }
+  .scroll-area::-webkit-scrollbar-track { background: rgba(0,191,255,0.05); }
+  .scroll-area::-webkit-scrollbar-thumb { background: var(--green-dim); }
+
+  /* ===== TEST SCREEN ===== */
+  #testScreen { padding: 20px 0; justify-content: flex-start; }
+  .test-header {
+    width: 90%; max-width: 780px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 14px 20px;
+    background: rgba(0,20,0,0.9);
+    border: 1px solid rgba(0,191,255,0.3);
+    border-top: 2px solid var(--green);
+    position: sticky; top: 20px;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .test-title { font-family: 'Orbitron', monospace; font-size: 1rem; font-weight: 700; letter-spacing: 0.1em; }
+  .timer-display {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.3rem;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 15px var(--green);
+    letter-spacing: 0.1em;
+    transition: color 0.3s;
+  }
+  .timer-display.warning { color: var(--yellow); text-shadow: 0 0 15px rgba(255,204,0,0.8); animation: blink 0.5s infinite; }
+  .timer-display.danger { color: var(--red); text-shadow: 0 0 15px rgba(255,51,51,0.8); }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .progress-wrap { width: 90%; max-width: 780px; margin-bottom: 20px; }
+  .progress-bar {
+    height: 3px;
+    background: rgba(0,191,255,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    transition: width 0.3s ease;
+  }
+  .progress-label { font-size: 0.72rem; letter-spacing: 0.2em; color: var(--green-dim); margin-top: 4px; }
+
+  .test-q-card {
+    width: 90%; max-width: 780px;
+    background: rgba(0,20,0,0.85);
+    border: 1px solid rgba(0,191,255,0.25);
+    padding: 24px;
+    margin-bottom: 16px;
+    border-left: 3px solid var(--green);
+    animation: slideIn 0.3s ease;
+  }
+  .test-q-num { font-size: 0.72rem; color: var(--green-dim); letter-spacing: 0.2em; margin-bottom: 8px; }
+  .test-q-text { font-size: 1rem; color: var(--green); margin-bottom: 16px; line-height: 1.6; }
+  .test-q-marks {
+    display: inline-block;
+    font-size: 0.7rem;
+    background: rgba(0,191,255,0.1);
+    border: 1px solid rgba(0,191,255,0.3);
+    padding: 2px 8px;
+    margin-bottom: 14px;
+    letter-spacing: 0.1em;
+  }
+  .options-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .option-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid rgba(0,191,255,0.2);
+    cursor: none;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .option-item::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--green);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.2s ease;
+    z-index: -1;
+  }
+  .option-item:hover { border-color: var(--green); color: #000; }
+  .option-item:hover::before { transform: scaleX(1); }
+  .option-item.selected { background: rgba(0,191,255,0.15); border-color: var(--green); box-shadow: 0 0 10px rgba(0,191,255,0.2); }
+  .option-item.selected .opt-key { color: var(--green); }
+  .option-item.correct { background: rgba(0,191,255,0.2); border-color: var(--green); }
+  .option-item.wrong { background: rgba(255,51,51,0.15); border-color: var(--red); }
+  .opt-key {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--green-dim);
+    min-width: 24px;
+  }
+  .opt-text { font-size: 0.9rem; }
+
+  /* ===== RESULTS SCREEN ===== */
+  .result-ring {
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    border: 3px solid rgba(0,191,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    margin: 20px auto;
+  }
+  .result-ring::before {
+    content: '';
+    position: absolute; inset: -8px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: var(--green);
+    animation: spin 2s linear infinite;
+  }
+  .result-ring::after {
+    content: '';
+    position: absolute; inset: -14px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    border-bottom-color: rgba(0,191,255,0.3);
+    animation: spin 4s linear infinite reverse;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result-score {
+    text-align: center;
+  }
+  .result-score .score-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 20px var(--green);
+    display: block;
+  }
+  .result-score .score-total { font-size: 0.75rem; color: var(--green-dim); letter-spacing: 0.2em; }
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .result-box {
+    background: rgba(0,191,255,0.05);
+    border: 1px solid rgba(0,191,255,0.2);
+    padding: 16px;
+    text-align: center;
+  }
+  .result-box .rval {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--green);
+    display: block;
+  }
+  .result-box .rlbl { font-size: 0.68rem; letter-spacing: 0.15em; color: var(--green-dim); }
+  .result-box.correct-box .rval { color: var(--green); text-shadow: 0 0 10px var(--green-glow); }
+  .result-box.wrong-box .rval { color: var(--red); text-shadow: 0 0 10px rgba(255,51,51,0.5); }
+  .result-box.skip-box .rval { color: var(--yellow); text-shadow: 0 0 10px rgba(255,204,0,0.5); }
+
+  /* ===== REVIEW ===== */
+  .review-card { padding: 20px; border: 1px solid rgba(0,191,255,0.15); margin-bottom: 12px; }
+  .review-card.r-correct { border-left: 3px solid var(--green); }
+  .review-card.r-wrong { border-left: 3px solid var(--red); }
+  .review-card.r-skip { border-left: 3px solid var(--yellow); }
+  .review-status {
+    font-size: 0.7rem; letter-spacing: 0.2em;
+    padding: 3px 10px;
+    margin-bottom: 10px;
+    display: inline-block;
+  }
+  .r-correct .review-status { background: rgba(0,191,255,0.1); color: var(--green); border: 1px solid rgba(0,191,255,0.3); }
+  .r-wrong .review-status { background: rgba(255,51,51,0.1); color: var(--red); border: 1px solid rgba(255,51,51,0.3); }
+  .r-skip .review-status { background: rgba(255,204,0,0.1); color: var(--yellow); border: 1px solid rgba(255,204,0,0.3); }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed; bottom: 30px; right: 30px;
+    background: rgba(0,20,0,0.95);
+    border: 1px solid var(--green);
+    color: var(--green);
+    padding: 12px 24px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    z-index: 9998;
+    box-shadow: 0 0 20px var(--green-glow);
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
+
+  /* ===== SEPARATOR ===== */
+  .sep {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0,191,255,0.3), transparent);
+    margin: 20px 0;
+  }
+
+  /* ===== GLITCH EFFECT ===== */
+  .glitch {
+    position: relative;
+    animation: glitch 8s infinite;
+  }
+  @keyframes glitch {
+    0%, 95%, 100% { transform: none; text-shadow: 0 0 10px var(--green), 0 0 30px var(--green); }
+    96% { transform: skewX(-2deg) translateX(2px); text-shadow: 2px 0 var(--red), -2px 0 #00f, 0 0 30px var(--green); }
+    97% { transform: skewX(2deg) translateX(-2px); text-shadow: -2px 0 var(--red), 2px 0 #00f; }
+    98% { transform: none; }
+    99% { transform: translateX(2px); text-shadow: -1px 0 var(--red); }
+  }
+
+  /* Particles */
+  .particle {
+    position: fixed;
+    width: 2px; height: 2px;
+    background: var(--green);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+  }
+
+  /* Add question area */
+  .add-q-zone {
+    border: 1px dashed rgba(0,191,255,0.25);
+    padding: 20px;
+    text-align: center;
+    margin-top: 12px;
+    transition: all 0.3s;
+    cursor: none;
+  }
+  .add-q-zone:hover { border-color: var(--green); background: rgba(0,191,255,0.03); }
+
+  /* Scrollable content area on test screen */
+  #testContent { width: 100%; display: flex; flex-direction: column; align-items: center; overflow-y: auto; }
+
+  /* Fullscreen test */
+  #testScreen.active {
+    padding: 20px 0 40px;
+    justify-content: flex-start;
+    overflow-y: auto;
+    align-items: center;
+  }
+
+  /* Corner decorations */
+  .corner-tl, .corner-br {
+    position: fixed;
+    width: 60px; height: 60px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .corner-tl {
+    top: 10px; left: 10px;
+    border-top: 1px solid rgba(0,191,255,0.3);
+    border-left: 1px solid rgba(0,191,255,0.3);
+  }
+  .corner-br {
+    bottom: 10px; right: 10px;
+    border-bottom: 1px solid rgba(0,191,255,0.3);
+    border-right: 1px solid rgba(0,191,255,0.3);
+  }
+
+  .submit-btn-wrap { width: 90%; max-width: 780px; margin: 10px 0 40px; }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="corner-tl"></div>
+<div class="corner-br"></div>
+
+<!-- ===== HOME SCREEN ===== -->
+<div id="homeScreen" class="screen active">
+  <div class="logo-wrap">
+    <div class="logo glitch">MCQMannia</div>
+  </div>
+  <div class="tagline">[ Live MCQ Test Engine v3.0 ]</div>
+  <div class="btn-group">
+    <button class="btn" onclick="showScreen('setupScreen')">⊕ Create Test</button>
+    <button class="btn" onclick="showToast('No saved tests found')">⊘ Load Test</button>
+  </div>
+</div>
+
+<!-- ===== SETUP SCREEN ===== -->
+<div id="setupScreen" class="screen" style="padding: 40px 20px; justify-content: flex-start; overflow-y: auto; align-items: center;">
+  <div style="width:90%;max-width:780px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+    <div class="logo" style="font-size:1.6rem;animation:none;text-shadow:0 0 15px var(--green);">MCQMannia</div>
+    <button class="btn" onclick="showScreen('homeScreen')">← Back</button>
+  </div>
+
+  <!-- Test Config -->
+  <div class="panel" style="margin-bottom:20px;">
+    <div class="panel-title">Test Configuration</div>
+    <div class="form-row">
+      <div class="form-group" style="flex:2;">
+        <label>Test Title</label>
+        <input type="text" id="testTitle" placeholder="e.g. Biology Chapter 3 MCQ" />
+      </div>
+      <div class="form-group">
+        <label>Time Limit (minutes)</label>
+        <input type="number" id="timeLimit" placeholder="30" min="1" max="300" value="30" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Negative Marking</label>
+        <select id="negMarking">
+          <option value="0">No Negative Marking</option>
+          <option value="0.25">-0.25 per wrong</option>
+          <option value="0.5">-0.5 per wrong</option>
+          <option value="1">-1 per wrong</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Default Marks/Question</label>
+        <input type="number" id="defaultMarks" value="1" min="0.5" step="0.5" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Bar -->
+  <div class="panel" style="margin-bottom:20px;padding:0;">
+    <div class="summary-bar" style="margin-bottom:0;">
+      <div class="summary-item">
+        <span class="summary-val" id="sumQuestions">0</span>
+        <span class="summary-lbl">Questions</span>
+      </div>
+      <div class="summary-item">
+        <span class="summary-val" id="sumMarks">0</span>
+        <span class="summary-lbl">Total Marks</span>
+      </div>
+      <div class="summary-item">
+        <span class="summary-val" id="sumTime">30</span>
+        <span class="summary-lbl">Minutes</span>
+      </div>
+      <div class="summary-item">
+        <span class="summary-val" id="sumNeg">None</span>
+        <span class="summary-lbl">Neg. Marking</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question List -->
+  <div class="panel" style="margin-bottom:20px;">
+    <div class="panel-title">Questions</div>
+    <div class="scroll-area" id="questionList"></div>
+    <div class="add-q-zone" onclick="addQuestion()">
+      <span style="font-family:'Orbitron',monospace;font-size:0.85rem;letter-spacing:0.2em;">+ ADD QUESTION</span>
+    </div>
+  </div>
+
+  <div class="btn-group" style="width:90%;max-width:780px;justify-content:flex-end;">
+    <button class="btn danger" onclick="clearAll()">⊘ Clear All</button>
+    <button class="btn" onclick="startTest()">▶ Start Test</button>
+  </div>
+</div>
+
+<!-- ===== TEST SCREEN ===== -->
+<div id="testScreen" class="screen">
+  <div class="test-header" id="testHeader">
+    <div class="test-title" id="testHeaderTitle">MCQMannia</div>
+    <div class="timer-display" id="timerDisplay">00:00</div>
+    <div style="font-size:0.75rem;color:var(--green-dim);letter-spacing:0.1em;" id="qProgress">0/0</div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-label" id="progressLabel">Answered: 0 / 0</div>
+  </div>
+  <div id="testContent"></div>
+  <div class="submit-btn-wrap">
+    <button class="btn" style="width:100%;padding:18px;" onclick="submitTest()">⊕ SUBMIT TEST</button>
+  </div>
+</div>
+
+<!-- ===== RESULT SCREEN ===== -->
+<div id="resultScreen" class="screen" style="padding:40px 20px;justify-content:flex-start;overflow-y:auto;align-items:center;">
+  <div class="logo" style="font-size:1.6rem;animation:none;text-shadow:0 0 15px var(--green);margin-bottom:20px;">MCQMannia</div>
+  <div class="panel" style="margin-bottom:20px;text-align:center;">
+    <div class="panel-title" style="text-align:left;">Test Results</div>
+    <div class="result-ring">
+      <div class="result-score">
+        <span class="score-num" id="resultPercent">0%</span>
+        <span class="score-total" id="resultScore">0/0</span>
+      </div>
+    </div>
+    <div id="resultGrade" style="font-family:'Orbitron',monospace;font-size:1.1rem;letter-spacing:0.2em;margin:10px 0;text-shadow:0 0 10px var(--green-glow);"></div>
+    <div class="result-grid">
+      <div class="result-box correct-box">
+        <span class="rval" id="resCorrect">0</span>
+        <span class="rlbl">Correct</span>
+      </div>
+      <div class="result-box wrong-box">
+        <span class="rval" id="resWrong">0</span>
+        <span class="rlbl">Wrong</span>
+      </div>
+      <div class="result-box skip-box">
+        <span class="rval" id="resSkipped">0</span>
+        <span class="rlbl">Skipped</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+      <div style="font-size:0.8rem;color:var(--green-dim);">Time Used: <span id="resTime" style="color:var(--green);font-family:'Orbitron',monospace;"></span></div>
+      <div style="font-size:0.8rem;color:var(--green-dim);">Marks: <span id="resMarks" style="color:var(--green);font-family:'Orbitron',monospace;"></span></div>
+    </div>
+  </div>
+
+  <!-- Review Section -->
+  <div class="panel" style="margin-bottom:20px;">
+    <div class="panel-title">Answer Review</div>
+    <div class="scroll-area" id="reviewContent" style="max-height:500px;"></div>
+  </div>
+
+  <div class="btn-group" style="width:90%;max-width:780px;">
+    <button class="btn" onclick="retakeTest()">↺ Retake Test</button>
+    <button class="btn" onclick="showScreen('setupScreen')">⊕ Edit Test</button>
+    <button class="btn" onclick="showScreen('homeScreen')">⌂ Home</button>
+  </div>
+</div>
+
+<script>
+// ===== CURSOR =====
+const cursor = document.getElementById('cursor');
+const cursorDot = document.getElementById('cursorDot');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+  cursorDot.style.left = e.clientX + 'px';
+  cursorDot.style.top = e.clientY + 'px';
+});
+document.addEventListener('mousedown', () => cursor.style.transform = 'translate(-50%,-50%) scale(0.7)');
+document.addEventListener('mouseup', () => cursor.style.transform = 'translate(-50%,-50%) scale(1)');
+
+// ===== 3D CANVAS BACKGROUND =====
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let particles3d = [];
+let mouseX = 0, mouseY = 0;
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+
+// Generate 3D-like floating orbs / nodes
+for (let i = 0; i < 80; i++) {
+  particles3d.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    z: Math.random() * 3 + 0.5,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3,
+    size: Math.random() * 2 + 0.5,
+    pulse: Math.random() * Math.PI * 2,
+  });
+}
+
+function drawScene() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw connections
+  for (let i = 0; i < particles3d.length; i++) {
+    for (let j = i + 1; j < particles3d.length; j++) {
+      const dx = particles3d[i].x - particles3d[j].x;
+      const dy = particles3d[i].y - particles3d[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 120) {
+        ctx.beginPath();
+        ctx.moveTo(particles3d[i].x, particles3d[i].y);
+        ctx.lineTo(particles3d[j].x, particles3d[j].y);
+        const alpha = (1 - dist/120) * 0.15;
+        ctx.strokeStyle = `rgba(0,191,255,${alpha})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Draw particles
+  particles3d.forEach(p => {
+    p.pulse += 0.03;
+    const glow = (Math.sin(p.pulse) + 1) / 2;
+    const size = p.size * p.z;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, size, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(0,191,255,${0.3 + glow * 0.4})`;
+    ctx.fill();
+    if (glow > 0.7) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, size * 2.5, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(0,191,255,${glow * 0.05})`;
+      ctx.fill();
+    }
+
+    // Move
+    const mx = (mouseX - canvas.width/2) * 0.00008 * p.z;
+    const my = (mouseY - canvas.height/2) * 0.00008 * p.z;
+    p.x += p.vx + mx;
+    p.y += p.vy + my;
+
+    if (p.x < -20) p.x = canvas.width + 20;
+    if (p.x > canvas.width + 20) p.x = -20;
+    if (p.y < -20) p.y = canvas.height + 20;
+    if (p.y > canvas.height + 20) p.y = -20;
+  });
+
+  requestAnimationFrame(drawScene);
+}
+drawScene();
+
+// ===== STATE =====
+let questions = [];
+let testState = {
+  answers: {},
+  startTime: null,
+  endTime: null,
+  timerInterval: null,
+  totalTime: 30,
+};
+
+// ===== SCREEN NAVIGATION =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = '> ' + msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ===== QUESTION MANAGEMENT =====
+function addQuestion() {
+  const defMarks = parseFloat(document.getElementById('defaultMarks').value) || 1;
+  const q = {
+    id: Date.now(),
+    text: '',
+    options: ['', '', '', ''],
+    correct: 0,
+    marks: defMarks,
+  };
+  questions.push(q);
+  renderQuestions();
+  updateSummary();
+  setTimeout(() => {
+    const ql = document.getElementById('questionList');
+    ql.scrollTop = ql.scrollHeight;
+  }, 100);
+}
+
+function removeQuestion(id) {
+  questions = questions.filter(q => q.id !== id);
+  renderQuestions();
+  updateSummary();
+}
+
+function renderQuestions() {
+  const container = document.getElementById('questionList');
+  container.innerHTML = '';
+  questions.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.innerHTML = `
+      <div class="q-header">
+        <span class="q-num">QUESTION ${String(idx+1).padStart(2,'0')}</span>
+        <button class="q-remove" onclick="removeQuestion(${q.id})">✕ Remove</button>
+      </div>
+      <textarea class="q-text-input" placeholder="Enter question text here..." onchange="updateQ(${q.id},'text',this.value)" rows="2">${q.text}</textarea>
+      <div class="options-grid">
+        ${['A','B','C','D'].map((ltr,i) => `
+          <div class="opt-row">
+            <span class="opt-label">${ltr}</span>
+            <input class="opt-input" type="text" placeholder="Option ${ltr}" value="${q.options[i]||''}" onchange="updateQOption(${q.id},${i},this.value)" />
+          </div>
+        `).join('')}
+      </div>
+      <div class="q-footer">
+        <label>Correct:</label>
+        <select class="correct-select" onchange="updateQ(${q.id},'correct',parseInt(this.value))">
+          ${['A','B','C','D'].map((ltr,i) => `<option value="${i}" ${q.correct===i?'selected':''}>${ltr}</option>`).join('')}
+        </select>
+        <label>Marks:</label>
+        <input class="marks-input" type="number" value="${q.marks}" min="0.5" step="0.5" onchange="updateQ(${q.id},'marks',parseFloat(this.value))" />
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function updateQ(id, field, val) {
+  const q = questions.find(q => q.id === id);
+  if (q) { q[field] = val; updateSummary(); }
+}
+function updateQOption(id, idx, val) {
+  const q = questions.find(q => q.id === id);
+  if (q) { q.options[idx] = val; }
+}
+
+function updateSummary() {
+  document.getElementById('sumQuestions').textContent = questions.length;
+  const total = questions.reduce((s, q) => s + (parseFloat(q.marks)||0), 0);
+  document.getElementById('sumMarks').textContent = total;
+  const t = document.getElementById('timeLimit').value || 30;
+  document.getElementById('sumTime').textContent = t;
+  const neg = document.getElementById('negMarking').value;
+  document.getElementById('sumNeg').textContent = neg == 0 ? 'None' : '-' + neg;
+}
+document.getElementById('timeLimit').addEventListener('input', updateSummary);
+document.getElementById('negMarking').addEventListener('change', updateSummary);
+document.getElementById('defaultMarks').addEventListener('input', updateSummary);
+
+function clearAll() {
+  if (questions.length === 0) { showToast('No questions to clear'); return; }
+  questions = [];
+  renderQuestions();
+  updateSummary();
+  showToast('All questions cleared');
+}
+
+// ===== START TEST =====
+function startTest() {
+  if (questions.length === 0) { showToast('Add at least 1 question!'); return; }
+  const incomplete = questions.find(q => !q.text.trim() || q.options.some(o => !o.trim()));
+  if (incomplete) { showToast('Fill all question fields first!'); return; }
+
+  testState.answers = {};
+  testState.totalTime = parseInt(document.getElementById('timeLimit').value) || 30;
+  testState.startTime = Date.now();
+  testState.timeLeft = testState.totalTime * 60;
+
+  renderTestScreen();
+  showScreen('testScreen');
+  startTimer();
+}
+
+function renderTestScreen() {
+  const title = document.getElementById('testTitle').value || 'MCQMannia Test';
+  document.getElementById('testHeaderTitle').textContent = title;
+  document.getElementById('qProgress').textContent = `0/${questions.length}`;
+  updateProgress();
+
+  const content = document.getElementById('testContent');
+  content.innerHTML = '';
+  questions.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.className = 'test-q-card';
+    card.id = `tq-${q.id}`;
+    card.innerHTML = `
+      <div class="test-q-num">Q${String(idx+1).padStart(2,'0')} / ${questions.length}</div>
+      <div class="test-q-text">${q.text}</div>
+      <div class="test-q-marks">${q.marks} Mark${q.marks!=1?'s':''}</div>
+      <ul class="options-list" id="opts-${q.id}">
+        ${['A','B','C','D'].map((ltr,i) => `
+          <li class="option-item" onclick="selectAnswer(${q.id},${i})" id="opt-${q.id}-${i}">
+            <span class="opt-key">${ltr}</span>
+            <span class="opt-text">${q.options[i]}</span>
+          </li>
+        `).join('')}
+      </ul>
+    `;
+    content.appendChild(card);
+  });
+}
+
+function selectAnswer(qId, optIdx) {
+  testState.answers[qId] = optIdx;
+  // Visual update
+  ['A','B','C','D'].forEach((_, i) => {
+    const el = document.getElementById(`opt-${qId}-${i}`);
+    el.classList.toggle('selected', i === optIdx);
+  });
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = Object.keys(testState.answers).length;
+  const total = questions.length;
+  document.getElementById('progressFill').style.width = (answered/total*100) + '%';
+  document.getElementById('progressLabel').textContent = `Answered: ${answered} / ${total}`;
+  document.getElementById('qProgress').textContent = `${answered}/${total}`;
+}
+
+// ===== TIMER =====
+function startTimer() {
+  if (testState.timerInterval) clearInterval(testState.timerInterval);
+  testState.timerInterval = setInterval(() => {
+    testState.timeLeft--;
+    updateTimerDisplay();
+    if (testState.timeLeft <= 0) {
+      clearInterval(testState.timerInterval);
+      showToast('Time is up! Auto-submitting...');
+      setTimeout(submitTest, 1000);
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const mins = Math.floor(testState.timeLeft / 60);
+  const secs = testState.timeLeft % 60;
+  const disp = document.getElementById('timerDisplay');
+  disp.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  disp.className = 'timer-display';
+  if (testState.timeLeft <= 60) disp.classList.add('danger');
+  else if (testState.timeLeft <= testState.totalTime * 60 * 0.25) disp.classList.add('warning');
+}
+
+// ===== SUBMIT TEST =====
+function submitTest() {
+  clearInterval(testState.timerInterval);
+  testState.endTime = Date.now();
+
+  const neg = parseFloat(document.getElementById('negMarking').value) || 0;
+  let correct = 0, wrong = 0, skipped = 0;
+  let scored = 0, total = 0;
+
+  questions.forEach(q => {
+    total += parseFloat(q.marks);
+    const ans = testState.answers[q.id];
+    if (ans === undefined) {
+      skipped++;
+    } else if (ans === q.correct) {
+      correct++;
+      scored += parseFloat(q.marks);
+    } else {
+      wrong++;
+      scored -= neg;
+    }
+  });
+  scored = Math.max(0, scored);
+
+  const pct = total > 0 ? Math.round(scored / total * 100) : 0;
+  const timeUsed = Math.floor((testState.endTime - testState.startTime) / 1000);
+  const mins = Math.floor(timeUsed / 60);
+  const secs = timeUsed % 60;
+
+  document.getElementById('resultPercent').textContent = pct + '%';
+  document.getElementById('resultScore').textContent = `${scored.toFixed(1)} / ${total}`;
+  document.getElementById('resCorrect').textContent = correct;
+  document.getElementById('resWrong').textContent = wrong;
+  document.getElementById('resSkipped').textContent = skipped;
+  document.getElementById('resTime').textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  document.getElementById('resMarks').textContent = `${scored.toFixed(1)} / ${total}`;
+
+  let grade = '';
+  if (pct >= 90) grade = '★ OUTSTANDING ★';
+  else if (pct >= 80) grade = '★ EXCELLENT ★';
+  else if (pct >= 70) grade = '★ VERY GOOD ★';
+  else if (pct >= 60) grade = '★ GOOD ★';
+  else if (pct >= 50) grade = '★ AVERAGE ★';
+  else if (pct >= 40) grade = '★ BELOW AVG ★';
+  else grade = '★ FAIL ★';
+
+  const gradeEl = document.getElementById('resultGrade');
+  gradeEl.textContent = grade;
+  gradeEl.style.color = pct >= 50 ? 'var(--green)' : 'var(--red)';
+
+  // Review
+  const review = document.getElementById('reviewContent');
+  review.innerHTML = '';
+  questions.forEach((q, idx) => {
+    const ans = testState.answers[q.id];
+    const isCorrect = ans === q.correct;
+    const isSkipped = ans === undefined;
+    const cls = isSkipped ? 'r-skip' : (isCorrect ? 'r-correct' : 'r-wrong');
+    const statusTxt = isSkipped ? 'SKIPPED' : (isCorrect ? 'CORRECT' : 'WRONG');
+
+    const card = document.createElement('div');
+    card.className = `review-card ${cls}`;
+    card.innerHTML = `
+      <span class="review-status">${statusTxt}</span>
+      <div style="font-size:0.9rem;margin-bottom:10px;color:var(--green);">Q${idx+1}. ${q.text}</div>
+      <div style="font-size:0.78rem;color:var(--green-dim);margin-bottom:4px;">
+        Your answer: <span style="color:${isSkipped?'#ffcc00':isCorrect?'var(--green)':'var(--red)'};">
+          ${isSkipped ? 'Not answered' : ['A','B','C','D'][ans] + '. ' + q.options[ans]}
+        </span>
+      </div>
+      <div style="font-size:0.78rem;color:var(--green-dim);">
+        Correct answer: <span style="color:var(--green);">${['A','B','C','D'][q.correct]}. ${q.options[q.correct]}</span>
+      </div>
+    `;
+    review.appendChild(card);
+  });
+
+  showScreen('resultScreen');
+}
+
+function retakeTest() {
+  testState.answers = {};
+  testState.timeLeft = testState.totalTime * 60;
+  renderTestScreen();
+  showScreen('testScreen');
+  startTimer();
+}
+
+// ===== SAMPLE QUESTIONS (optional, for demo) =====
+function loadSample() {
+  questions = [
+    { id: 1, text: 'What is the capital of Bangladesh?', options: ['Chittagong', 'Dhaka', 'Sylhet', 'Rajshahi'], correct: 1, marks: 1 },
+    { id: 2, text: 'Which planet is known as the Red Planet?', options: ['Venus', 'Jupiter', 'Mars', 'Saturn'], correct: 2, marks: 1 },
+    { id: 3, text: 'What is H₂O commonly known as?', options: ['Salt', 'Sugar', 'Water', 'Acid'], correct: 2, marks: 2 },
+  ];
+  renderQuestions();
+  updateSummary();
+  showToast('Sample questions loaded!');
+}
+
+// Add a small demo button at bottom of home
+document.querySelector('#homeScreen .btn-group').insertAdjacentHTML('afterend',
+  '<div style="margin-top:16px;"><button class="btn" style="font-size:0.75rem;padding:8px 20px;opacity:0.6;" onclick="loadSampleAndSetup()">⟨ Load Demo ⟩</button></div>'
+);
+function loadSampleAndSetup() { loadSample(); showScreen('setupScreen'); }
+
+// Init summary
+updateSummary();
+</script>
+</body>
+</html>
